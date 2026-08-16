@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Organizador de Facturas — Sultana</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Sora:wght@300;400;500;600&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #F5F3EE;
+    --surface: #FFFFFF;
+    --surface2: #EDEBE5;
+    --border: #D9D6CE;
+    --border-strong: #B8B4AA;
+    --text: #1A1916;
+    --text-muted: #6B6860;
+    --text-hint: #9E9B94;
+    --green: #1A6B47;
+    --green-bg: #E4F2EB;
+    --green-border: #A8D9BE;
+    --red: #8B2020;
+    --red-bg: #FAEAEA;
+    --red-border: #E5ABAB;
+    --amber: #7A4F00;
+    --amber-bg: #FEF3DC;
+    --amber-border: #E8C97A;
+    --accent: #1A1916;
+    --radius: 10px;
+    --radius-sm: 6px;
+    --mono: 'DM Mono', monospace;
+    --sans: 'Sora', sans-serif;
+  }
+
+  html { background: var(--bg); min-height: 100vh; }
+  body { font-family: var(--sans); color: var(--text); background: var(--bg); min-height: 100vh; }
+
+  .shell {
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 2.5rem 1.5rem 4rem;
+  }
+
+  /* Header */
+  .header {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    margin-bottom: 2.5rem;
+    padding-bottom: 2rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .header-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: var(--radius-sm);
+    background: var(--text);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .header-icon svg { width: 22px; height: 22px; color: var(--bg); fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .header-text h1 { font-size: 20px; font-weight: 600; letter-spacing: -0.03em; line-height: 1.2; }
+  .header-text p { font-size: 13px; color: var(--text-muted); margin-top: 4px; line-height: 1.5; }
+
+  /* Invoice number field */
+  .invoice-section { margin-bottom: 2rem; }
+  .field-label {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+    display: block;
+  }
+  .invoice-input-wrap { position: relative; }
+  .invoice-input-wrap .prefix {
+    position: absolute;
+    left: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--text-hint);
+    pointer-events: none;
+  }
+  input[type="text"] {
+    width: 100%;
+    height: 46px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    font-family: var(--mono);
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--text);
+    padding: 0 14px 0 14px;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  input[type="text"]:focus { border-color: var(--text); }
+  input[type="text"]::placeholder { color: var(--text-hint); font-weight: 400; }
+
+  /* Section label */
+  .section-label {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .section-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* Doc cards */
+  .doc-list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 2rem; }
+
+  .doc-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    transition: border-color 0.2s, background 0.2s;
+    position: relative;
+  }
+  .doc-card.ready { border-color: var(--green-border); background: var(--green-bg); }
+  .doc-card.missing-entrada { border-color: var(--amber-border); background: var(--amber-bg); }
+
+  .doc-type-badge {
+    width: 38px;
+    height: 38px;
+    border-radius: var(--radius-sm);
+    background: var(--bg);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-family: var(--mono);
+    font-size: 9px;
+    font-weight: 500;
+    color: var(--text-muted);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+  .doc-card.ready .doc-type-badge { background: #fff; border-color: var(--green-border); color: var(--green); }
+  .doc-card.missing-entrada .doc-type-badge { background: #fff; border-color: var(--amber-border); color: var(--amber); }
+
+  .doc-body { flex: 1; min-width: 0; }
+  .doc-title { font-size: 14px; font-weight: 500; color: var(--text); line-height: 1.3; }
+  .doc-card.ready .doc-title { color: var(--green); }
+  .doc-card.missing-entrada .doc-title { color: var(--amber); }
+  .doc-rename { font-family: var(--mono); font-size: 11px; color: var(--text-hint); margin-top: 3px; }
+  .doc-card.ready .doc-rename { color: #3E9E70; }
+  .doc-card.missing-entrada .doc-rename { color: #B07A20; }
+  .doc-filename { font-family: var(--mono); font-size: 11px; color: var(--text-muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 280px; }
+
+  /* Entrada sub-row */
+  .entrada-sub {
+    display: none;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid var(--amber-border);
+    gap: 8px;
+    align-items: flex-end;
+  }
+  .entrada-sub.visible { display: flex; }
+  .entrada-sub label { font-size: 11px; color: var(--amber); font-weight: 500; display: block; margin-bottom: 4px; letter-spacing: 0.04em; }
+  .entrada-sub input[type="text"] { width: 200px; height: 36px; font-size: 13px; border-color: var(--amber-border); }
+  .entrada-sub input[type="text"]:focus { border-color: var(--amber); }
+
+  /* Upload/remove buttons */
+  .doc-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex-shrink: 0; }
+  .btn-upload {
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 6px 12px;
+    font-family: var(--sans);
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-muted);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    transition: border-color 0.15s, background 0.15s;
+    white-space: nowrap;
+  }
+  .btn-upload:hover { border-color: var(--border-strong); background: var(--surface2); color: var(--text); }
+  .btn-remove {
+    background: transparent;
+    border: 1px solid var(--red-border);
+    border-radius: var(--radius-sm);
+    padding: 4px 10px;
+    font-family: var(--sans);
+    font-size: 11px;
+    color: var(--red);
+    cursor: pointer;
+    transition: background 0.15s;
+    white-space: nowrap;
+  }
+  .btn-remove:hover { background: var(--red-bg); }
+
+  input[type="file"] { display: none; }
+
+  /* Progress */
+  .progress-section { margin-bottom: 1.5rem; }
+  .progress-info { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .progress-info span { font-size: 12px; color: var(--text-muted); font-family: var(--mono); }
+  .progress-info .progress-count { font-weight: 500; color: var(--text); }
+  .progress-track { height: 4px; background: var(--border); border-radius: 99px; overflow: hidden; }
+  .progress-fill { height: 100%; background: var(--green); border-radius: 99px; width: 0%; transition: width 0.3s cubic-bezier(.4,0,.2,1); }
+
+  /* Generate button */
+  .btn-generate {
+    width: 100%;
+    height: 52px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    font-family: var(--sans);
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--text-muted);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: all 0.2s;
+    letter-spacing: -0.01em;
+  }
+  .btn-generate:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-generate.active {
+    background: var(--text);
+    border-color: var(--text);
+    color: var(--bg);
+  }
+  .btn-generate.active:hover { opacity: 0.88; }
+
+  /* Message */
+  .msg { display: none; margin-top: 12px; padding: 12px 16px; border-radius: var(--radius-sm); font-size: 13px; line-height: 1.5; }
+  .msg.success { display: block; background: var(--green-bg); border: 1px solid var(--green-border); color: var(--green); }
+  .msg.error { display: block; background: var(--red-bg); border: 1px solid var(--red-border); color: var(--red); }
+  .msg.warn { display: block; background: var(--amber-bg); border: 1px solid var(--amber-border); color: var(--amber); }
+
+  /* Reminder box */
+  .reminder {
+    margin-top: 2rem;
+    padding: 14px 16px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface2);
+  }
+  .reminder-title { font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 8px; }
+  .reminder ul { padding-left: 16px; }
+  .reminder li { font-size: 12px; color: var(--text-muted); line-height: 1.7; }
+  .reminder li strong { color: var(--text); font-weight: 500; }
+
+  /* SVG icons inline */
+  .ico { display: inline-block; vertical-align: middle; }
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <div class="header">
+    <div class="header-icon">
+      <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+    </div>
+    <div class="header-text">
+      <h1>Organizador de Facturas</h1>
+      <p>Sube los documentos, indica el número de factura y genera el ZIP listo para enviar a Sultana.</p>
+    </div>
+  </div>
+
+  <!-- Número de factura -->
+  <div class="invoice-section">
+    <label class="field-label" for="invoiceNum">Número de factura</label>
+    <input type="text" id="invoiceNum" placeholder="Ej. F-2024-001" oninput="updateAll()" autocomplete="off" />
+  </div>
+
+  <div class="section-label">Documentos requeridos</div>
+
+  <div class="doc-list" id="docList">
+
+    <!-- 1. Factura firmada y sellada -->
+    <div class="doc-card" id="card-factura">
+      <div class="doc-type-badge" id="badge-factura">PDF</div>
+      <div class="doc-body">
+        <div class="doc-title">Factura firmada y sellada</div>
+        <div class="doc-rename" id="rename-factura">→ FACTURA FIRMADA Y SELLADA.pdf</div>
+        <div class="doc-filename" id="fname-factura"></div>
+      </div>
+      <div class="doc-actions">
+        <button class="btn-upload" id="btn-factura" onclick="triggerUpload('factura')">
+          <svg class="ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          Subir PDF
+        </button>
+      </div>
+      <input type="file" id="file-factura" accept=".pdf" onchange="handleFile('factura', this)" />
+    </div>
+
+    <!-- 2. OC -->
+    <div class="doc-card" id="card-oc">
+      <div class="doc-type-badge" id="badge-oc">PDF</div>
+      <div class="doc-body">
+        <div class="doc-title">Orden de Compra (OC)</div>
+        <div class="doc-rename" id="rename-oc">→ OC Y NUMERO DOCUMENTO.pdf</div>
+        <div class="doc-filename" id="fname-oc"></div>
+        <div class="entrada-sub" id="entrada-sub">
+          <div>
+            <label for="entradaNum">Número de entrada al almacén</label>
+            <input type="text" id="entradaNum" placeholder="Ej. ENT-00123" oninput="updateOcRename()" autocomplete="off" />
+          </div>
+        </div>
+      </div>
+      <div class="doc-actions">
+        <button class="btn-upload" id="btn-oc" onclick="triggerUpload('oc')">
+          <svg class="ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          Subir PDF
+        </button>
+      </div>
+      <input type="file" id="file-oc" accept=".pdf" onchange="handleFile('oc', this)" />
+    </div>
+
+    <!-- 3. PDF factura sistema -->
+    <div class="doc-card" id="card-fpdf">
+      <div class="doc-type-badge" id="badge-fpdf">PDF</div>
+      <div class="doc-body">
+        <div class="doc-title">PDF de la factura (sistema)</div>
+        <div class="doc-rename" id="rename-fpdf">→ Se conserva nombre original</div>
+        <div class="doc-filename" id="fname-fpdf"></div>
+      </div>
+      <div class="doc-actions">
+        <button class="btn-upload" id="btn-fpdf" onclick="triggerUpload('fpdf')">
+          <svg class="ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          Subir PDF
+        </button>
+      </div>
+      <input type="file" id="file-fpdf" accept=".pdf" onchange="handleFile('fpdf', this)" />
+    </div>
+
+    <!-- 4. XML factura sistema -->
+    <div class="doc-card" id="card-fxml">
+      <div class="doc-type-badge" id="badge-fxml">XML</div>
+      <div class="doc-body">
+        <div class="doc-title">XML de la factura (sistema)</div>
+        <div class="doc-rename" id="rename-fxml">→ Se conserva nombre original</div>
+        <div class="doc-filename" id="fname-fxml"></div>
+      </div>
+      <div class="doc-actions">
+        <button class="btn-upload" id="btn-fxml" onclick="triggerUpload('fxml')">
+          <svg class="ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          Subir XML
+        </button>
+      </div>
+      <input type="file" id="file-fxml" accept=".xml" onchange="handleFile('fxml', this)" />
+    </div>
+
+    <!-- 5. Validación fiscal -->
+    <div class="doc-card" id="card-validacion">
+      <div class="doc-type-badge" id="badge-validacion">PDF</div>
+      <div class="doc-body">
+        <div class="doc-title">Documento de Validación Fiscal</div>
+        <div class="doc-rename" id="rename-validacion">→ DOCUMENTO DE VALIDACIÓN FISCAL.pdf</div>
+        <div class="doc-filename" id="fname-validacion"></div>
+      </div>
+      <div class="doc-actions">
+        <button class="btn-upload" id="btn-validacion" onclick="triggerUpload('validacion')">
+          <svg class="ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          Subir PDF
+        </button>
+      </div>
+      <input type="file" id="file-validacion" accept=".pdf" onchange="handleFile('validacion', this)" />
+    </div>
+
+  </div>
+
+  <!-- Progress -->
+  <div class="progress-section">
+    <div class="progress-info">
+      <span>Progreso</span>
+      <span class="progress-count" id="progressCount">0 / 5 documentos</span>
+    </div>
+    <div class="progress-track">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+  </div>
+
+  <!-- Generate button -->
+  <button class="btn-generate" id="btnGenerate" disabled onclick="generateZip()">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5"/><line x1="10" y1="12" x2="14" y2="12"/></svg>
+    Generar ZIP
+  </button>
+
+  <div class="msg" id="msgBox"></div>
+
+  <!-- Recordatorio -->
+  <div class="reminder">
+    <div class="reminder-title">Recordatorio del procedimiento</div>
+    <ul>
+      <li>Enviar solo los <strong>miércoles de 2:30 a 5:00 p.m.</strong></li>
+      <li>Destino: <strong>mgarcia@cartonsultana.com.mx</strong></li>
+      <li>Un solo correo con todas las carpetas ZIP de tus facturas</li>
+      <li>Asunto del correo: <strong>razón social de tu empresa</strong></li>
+      <li>Validación fiscal: envía PDF+XML a <strong>cuentasxpagar@cartonsultana.com.mx</strong></li>
+    </ul>
+  </div>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+<script>
+const files = { factura: null, oc: null, fpdf: null, fxml: null, validacion: null };
+
+const RENAME = {
+  factura:    () => 'FACTURA FIRMADA Y SELLADA.pdf',
+  oc:         () => {
+    const n = (document.getElementById('entradaNum').value || '').trim();
+    return n ? `OC Y NUMERO DOCUMENTO_${n}.pdf` : 'OC Y NUMERO DOCUMENTO.pdf';
+  },
+  fpdf:       (f) => f.name,
+  fxml:       (f) => f.name,
+  validacion: () => 'DOCUMENTO DE VALIDACIÓN FISCAL.pdf',
+};
+
+async function stampEntradaOnOC(file, entradaNum) {
+  const { PDFDocument, rgb, StandardFonts } = PDFLib;
+  const ab = await file.arrayBuffer();
+  const pdfDoc = await PDFDocument.load(ab, { ignoreEncryption: true });
+  const font = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
+  const pages = pdfDoc.getPages();
+  const firstPage = pages[0];
+  const { width, height } = firstPage.getSize();
+  const label = `No. Entrada: ${entradaNum}`;
+  const fontSize = 18;
+  const textWidth = font.widthOfTextAtSize(label, fontSize);
+  const margin = 30;
+  const x = width - textWidth - margin;
+  const y = height - margin - fontSize;
+  firstPage.drawText(label, {
+    x,
+    y,
+    size: fontSize,
+    font,
+    color: rgb(0.85, 0.07, 0.07),
+  });
+  const pdfBytes = await pdfDoc.save();
+  return new Blob([pdfBytes], { type: 'application/pdf' });
+}
+
+function triggerUpload(key) {
+  document.getElementById('file-' + key).click();
+}
+
+function handleFile(key, input) {
+  const file = input.files[0];
+  if (!file) return;
+  files[key] = file;
+
+  const card   = document.getElementById('card-' + key);
+  const fname  = document.getElementById('fname-' + key);
+  const rename = document.getElementById('rename-' + key);
+  const btn    = document.getElementById('btn-' + key);
+
+  card.classList.add('ready');
+  fname.textContent = file.name;
+
+  if (key !== 'fpdf' && key !== 'fxml') {
+    rename.textContent = '→ ' + RENAME[key](file);
+  } else {
+    rename.textContent = '→ ' + file.name;
+  }
+
+  btn.innerHTML = `<svg class="ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg> Quitar`;
+  btn.classList.remove('btn-upload');
+  btn.classList.add('btn-remove');
+  btn.onclick = () => removeFile(key);
+
+  if (key === 'oc') {
+    document.getElementById('entrada-sub').classList.add('visible');
+    card.classList.add('missing-entrada');
+  }
+
+  updateAll();
+}
+
+function removeFile(key) {
+  files[key] = null;
+  const card   = document.getElementById('card-' + key);
+  const fname  = document.getElementById('fname-' + key);
+  const rename = document.getElementById('rename-' + key);
+  const btn    = document.getElementById('btn-' + key);
+
+  card.classList.remove('ready', 'missing-entrada');
+  fname.textContent = '';
+
+  const defaultRenames = {
+    factura:    '→ FACTURA FIRMADA Y SELLADA.pdf',
+    oc:         '→ OC Y NUMERO DOCUMENTO.pdf',
+    fpdf:       '→ Se conserva nombre original',
+    fxml:       '→ Se conserva nombre original',
+    validacion: '→ DOCUMENTO DE VALIDACIÓN FISCAL.pdf',
+  };
+  rename.textContent = defaultRenames[key];
+
+  const labels = { factura:'Subir PDF', oc:'Subir PDF', fpdf:'Subir PDF', fxml:'Subir XML', validacion:'Subir PDF' };
+  btn.innerHTML = `<svg class="ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg> ${labels[key]}`;
+  btn.classList.remove('btn-remove');
+  btn.classList.add('btn-upload');
+  btn.onclick = () => triggerUpload(key);
+
+  document.getElementById('file-' + key).value = '';
+
+  if (key === 'oc') {
+    document.getElementById('entrada-sub').classList.remove('visible');
+    document.getElementById('entradaNum').value = '';
+  }
+
+  updateAll();
+}
+
+function updateOcRename() {
+  if (!files['oc']) return;
+  const rename = document.getElementById('rename-oc');
+  rename.textContent = '→ ' + RENAME['oc'](files['oc']);
+
+  const entrada = (document.getElementById('entradaNum').value || '').trim();
+  const card = document.getElementById('card-oc');
+  if (entrada) {
+    card.classList.remove('missing-entrada');
+  } else {
+    card.classList.add('missing-entrada');
+  }
+  updateAll();
+}
+
+function updateAll() {
+  const invoiceNum = (document.getElementById('invoiceNum').value || '').trim();
+  const ready = Object.values(files).filter(Boolean).length;
+  const total = 5;
+  const pct = Math.round((ready / total) * 100);
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('progressCount').textContent = ready + ' / ' + total + ' documentos';
+
+  const entrada = (document.getElementById('entradaNum').value || '').trim();
+  const ocReady = !files['oc'] || (files['oc'] && entrada);
+  const allReady = ready === total && invoiceNum !== '' && ocReady;
+
+  const btn = document.getElementById('btnGenerate');
+  btn.disabled = !allReady;
+  if (allReady) {
+    btn.classList.add('active');
+    btn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5"/><line x1="10" y1="12" x2="14" y2="12"/></svg> Generar ZIP — ${invoiceNum}`;
+  } else {
+    btn.classList.remove('active');
+    btn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5"/><line x1="10" y1="12" x2="14" y2="12"/></svg> Generar ZIP`;
+  }
+}
+
+async function generateZip() {
+  const invoiceNum = (document.getElementById('invoiceNum').value || '').trim();
+  const entradaNum = (document.getElementById('entradaNum').value || '').trim();
+  const msgBox = document.getElementById('msgBox');
+  msgBox.className = 'msg';
+  msgBox.textContent = '';
+
+  try {
+    const zip = new JSZip();
+    const folder = zip.folder(invoiceNum);
+    const keys = ['factura', 'oc', 'fpdf', 'fxml', 'validacion'];
+    for (const key of keys) {
+      const file = files[key];
+      if (!file) continue;
+      const fileName = RENAME[key](file);
+      if (key === 'oc' && entradaNum) {
+        const stamped = await stampEntradaOnOC(file, entradaNum);
+        const ab = await stamped.arrayBuffer();
+        folder.file(fileName, ab);
+      } else {
+        const ab = await file.arrayBuffer();
+        folder.file(fileName, ab);
+      }
+    }
+    const blob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 6 } });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = invoiceNum + '.zip';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+    msgBox.className = 'msg success';
+    msgBox.innerHTML = `✓ ZIP generado exitosamente: <strong>${invoiceNum}.zip</strong><br>Listo para adjuntar en tu correo a mgarcia@cartonsultana.com.mx`;
+  } catch (err) {
+    msgBox.className = 'msg error';
+    msgBox.textContent = 'Error al generar el ZIP: ' + err.message;
+  }
+}
+</script>
+</body>
+</html>
